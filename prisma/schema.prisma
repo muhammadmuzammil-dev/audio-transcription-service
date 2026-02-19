@@ -1,0 +1,52 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model AudioFile {
+  id           String      @id @default(uuid())
+  originalName String
+  storageKey   String      @unique
+  storageUrl   String
+  mimeType     String
+  sizeBytes    Int
+  durationSecs Float?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  transcription Transcription?
+
+  @@map("audio_files")
+}
+
+model Transcription {
+  id          String              @id @default(uuid())
+  audioFileId String              @unique
+  status      TranscriptionStatus @default(PENDING)
+  language    String?
+  text        String?
+  segments    Json?
+  errorMessage String?
+  retryCount  Int                 @default(0)
+  startedAt   DateTime?
+  completedAt DateTime?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  audioFile AudioFile @relation(fields: [audioFileId], references: [id], onDelete: Cascade)
+
+  @@map("transcriptions")
+}
+
+enum TranscriptionStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
